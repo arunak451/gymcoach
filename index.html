@@ -116,6 +116,38 @@ svg text{fill:var(--muted);font-size:10px;font-family:var(--f-body)}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
 .week div{background:var(--surface2);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px;font-weight:600;min-width:0;overflow-wrap:anywhere}
 .week div.r{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+/* schedule */
+.tl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.tl>div{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:baseline}
+.tl .tt{font-family:var(--f-display);font-weight:700;font-size:16px;color:var(--teal);font-variant-numeric:tabular-nums}
+.slist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.srow{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px}
+.srow .sd{display:flex;flex-direction:column;font-size:12px;color:var(--muted);line-height:1.2}
+.srow .sd b{font-family:var(--f-display);font-size:18px;color:var(--ink);text-transform:uppercase}
+.srow .sw{display:flex;flex-direction:column;min-width:0;font-size:12px}
+.srow .sw b{font-size:15px}
+.srow .sx{font-size:12px;font-weight:700;color:var(--muted)}
+.srow.work{border-left:5px solid var(--accent)}
+.srow.walk{border-left:5px solid var(--teal)}
+.srow.off{border-left:5px solid var(--line);background:transparent}
+.srow.today{outline:2px solid var(--accent);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0 10px}
+.legend span{display:flex;align-items:center;gap:5px}
+.lg{width:12px;height:12px;border-radius:3px;display:inline-block}
+.lg.work,.cal.work{background:var(--accent-soft)}
+.lg.walk,.cal.walk{background:var(--teal-soft)}
+.lg.off{border:1px dashed var(--line)}
+.lg.dn{background:var(--good)}
+.calwrap{display:flex;flex-direction:column;gap:4px}
+.calrow{display:grid;grid-template-columns:26px 1fr;gap:4px;align-items:center}
+.calrow .wk{font-size:10px;font-weight:700;color:var(--muted)}
+.calcells{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal{border:0;border-radius:6px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.15}
+.cal b{font-size:13px;font-variant-numeric:tabular-nums}
+.cal span{font-size:9px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cal.off{background:transparent;border:1px dashed var(--line)}
+.cal.done{background:var(--good);color:#fff}.cal.done span{color:#fff}
+.cal.today{outline:2px solid var(--ink);outline-offset:1px}
 /* lesson sheet */
 .sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet .bar{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding-block:10px;border-bottom:1px solid var(--line);z-index:2}
@@ -151,6 +183,7 @@ ol.steps li::before{content:counter(s);font-family:var(--f-display);font-weight:
   <div class="toprow"><div class="brand">Night <span>Gym</span> Coach</div><div class="save" id="saveState">Loading…</div></div>
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="today" aria-selected="true">Inniki Workout</button>
+    <button role="tab" data-tab="sched" aria-selected="false">Schedule</button>
     <button role="tab" data-tab="diet" aria-selected="false">Saapadu</button>
     <button role="tab" data-tab="progress" aria-selected="false">Progress</button>
     <button role="tab" data-tab="plan" aria-selected="false">90 Day Plan</button>
@@ -468,6 +501,7 @@ function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   const m=$("#main");
   if(tab==="today")m.innerHTML=renderToday();
+  else if(tab==="sched")m.innerHTML=renderSched();
   else if(tab==="diet")m.innerHTML=renderDiet();
   else if(tab==="progress")m.innerHTML=renderProgress();
   else m.innerHTML=renderPlan();
@@ -506,6 +540,32 @@ function renderToday(){
 
 function targets(){const ws=[...state.weights].sort((a,b)=>a.date<b.date?-1:1);const kg=ws.length?ws[ws.length-1].kg:49;
   const kcal=Math.round(kg*57/50)*50,p=Math.round(kg*1.8/5)*5,f=Math.round(kcal*.25/9),c=Math.round((kcal-p*4-f*9)/4);return{kg,kcal,p,f,c}}
+const KIND=k=>W[k].rest?(k==="off"?"off":"walk"):"work";
+const SHORT={full:"Full",upper:"Upper",lower:"Lower",push:"Push",pull:"Pull",legs:"Legs",active:"Walk",off:"Rest"};
+const NIGHT=[["7:00 PM","Pre-workout snack","2 muttai / sundal + 1 vazhaipazham"],["8:10 PM","Creatine","3–5g + thanni"],["8:30 PM","Warm-up","5–7 min"],["8:40 PM","Workout","40–60 min (phase poruthu)"],["9:35 PM","Cool-down","5 min stretch"],["9:45 PM","Shake","Workout mudinja udane"],["10:45 PM","Thoongu","7–8 mani thookam"]];
+function renderSched(){
+  const real=dayNum(),ws=Math.floor((viewDay-1)/7)*7+1;
+  let work=0,walk=0,off=0;for(let d=1;d<=90;d++){const k=KIND(planFor(d).key);k==="work"?work++:k==="walk"?walk++:off++}
+  const dayRow=d=>{const pl=planFor(d),k=KIND(pl.key),dt=dateOf(d),r=state.days[d];
+    return `<button class="srow ${k} ${d===real?"today":""}" data-act="openday" data-d="${d}">
+      <span class="sd"><b>${dt.toLocaleDateString("en-IN",{weekday:"short"})}</b>${dt.getDate()} ${dt.toLocaleDateString("en-IN",{month:"short"})}</span>
+      <span class="sw"><b>${k==="work"?pl.w.name:k==="walk"?"Active Rest":"Full Rest"}</b><span class="muted">${k==="work"?"Night 8:30 PM · "+pl.p.min:k==="walk"?"20–30 min nadai + stretch":"Workout illa, nalla thoongu"}</span></span>
+      <span class="sx">${r&&r.done?"✓":"Day "+d}</span></button>`};
+  const weeks=[];for(let w=0;w<13;w++){const cells=[];for(let i=0;i<7;i++){const d=w*7+i+1;if(d>90)break;const pl=planFor(d),k=KIND(pl.key),r=state.days[d];
+    cells.push(`<button class="cal ${k} ${d===real?"today":""} ${r&&r.done?"done":""}" data-act="openday" data-d="${d}" aria-label="Day ${d} ${SHORT[pl.key]}"><b>${dateOf(d).getDate()}</b><span>${SHORT[pl.key]}</span></button>`)}
+    weeks.push(`<div class="calrow"><span class="wk">W${w+1}</span><div class="calcells">${cells.join("")}</div></div>`)}
+  return `<div class="stack">
+  <div><h2>Workout Schedule</h2><div class="muted" style="font-size:14px">Day 1 = ${fmt(dateOf(1))}. Start date-a Progress tab la maathalam.</div></div>
+  <div class="stats"><div><span class="label">Workout</span><b>${work}</b><span class="muted" style="font-size:12px">naal</span></div><div><span class="label">Walk</span><b>${walk}</b><span class="muted" style="font-size:12px">naal</span></div><div><span class="label">Full rest</span><b>${off}</b><span class="muted" style="font-size:12px">naal</span></div></div>
+  <div class="card"><h3>Ovvoru workout night-um</h3><div class="tl">${NIGHT.map(n=>`<div><span class="tt">${n[0]}</span><span><b>${n[1]}</b> <span class="muted">${n[2]}</span></span></div>`).join("")}</div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">Un time-ku etha maadhiri shift pannikalam. Mukkiyam: saapadu-ku 1–1.5 mani aprom workout, workout-ku 1 mani aprom thookam.</p></div>
+  <div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Week ${Math.floor((viewDay-1)/7)+1}</h3><span class="row"><button class="iconbtn" data-act="wprev" aria-label="Previous week">‹</button><button class="iconbtn" data-act="wnext" aria-label="Next week">›</button></span></div>
+   <div class="slist">${Array.from({length:7},(_,i)=>ws+i).filter(d=>d<=90).map(dayRow).join("")}</div></div>
+  <div class="card"><h3>90 Naal Calendar</h3>
+   <div class="legend"><span><i class="lg work"></i>Workout</span><span><i class="lg walk"></i>Walk</span><span><i class="lg off"></i>Full rest</span><span><i class="lg dn"></i>Mudinjadhu</span></div>
+   <div class="calwrap">${weeks.join("")}</div></div>
+  </div>`;
+}
 function renderDiet(){
   const d=viewDay,rec=state.days[d]||{diet:{}},dt=rec.diet||{};
   const kc=MEALS.reduce((a,m)=>a+m.kc,0),pr=MEALS.reduce((a,m)=>a+m.p,0);
@@ -645,6 +705,8 @@ document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
   if(a==="prev"){viewDay=clampDay(viewDay-1);render()}
   else if(a==="next"){viewDay=clampDay(viewDay+1);render()}
+  else if(a==="wprev"){viewDay=clampDay(Math.floor((viewDay-1)/7)*7+1-7);render()}
+  else if(a==="wnext"){viewDay=clampDay(Math.floor((viewDay-1)/7)*7+1+7);render()}
   else if(a==="goto-today"){viewDay=clampDay(dayNum());render()}
   else if(a==="lesson"){beep(1,1);openLesson(b.dataset.id,+b.dataset.sets,+b.dataset.reps)}
   else if(a==="tick"){const r=dayRec(viewDay);r.ex[b.dataset.id]=!r.ex[b.dataset.id];save();render()}
