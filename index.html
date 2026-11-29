@@ -397,9 +397,12 @@ const SHAKE=[["Paal","300 ml",190,10],["Vazhaipazham","2",210,2],["Verkadalai / 
 const todayISO=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()).toISOString().slice(0,10)};
 function localISO(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
 const TODAY=localISO(new Date());
-let state={start:TODAY,days:{},weights:[{date:TODAY,kg:49}]};
+const PLAN_START="2026-11-30";
+let state={start:PLAN_START,days:{},weights:[{date:TODAY,kg:49}]};
 const LS="nightgymcoach.v1";
 try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s&&s.start)state=s}catch(e){}
+function fixStart(){if(state.start==="2026-11-29"&&!state.startFixed){state.start=PLAN_START;state.startFixed=true;return true}return false}
+fixStart();
 let dbRef=null,saveT=null;
 const saveEl=document.getElementById("saveState");
 function setSave(t){saveEl.textContent=t}
@@ -423,7 +426,7 @@ function save(){
     clearTimeout(timer);
     dbRef=ref;
     const d=snap.exists?snap.data():null;
-    if(d&&d.start){state=JSON.parse(JSON.stringify(d));try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}render();setSave("Saved ✓")}
+    if(d&&d.start){state=JSON.parse(JSON.stringify(d));if(fixStart())save();try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}render();setSave("Saved ✓")}
     else{save()}
   }catch(e){clearTimeout(timer);setSave("Indha browser la save aagum")}
 })();
@@ -518,7 +521,7 @@ function renderToday(){
       <div class="muted" style="font-size:13px">${fmt(dateOf(d))}${d===real?" · <b style='color:var(--accent)'>Inniki</b>":""}</div></div>
     <button class="iconbtn" data-act="next" aria-label="Next day">›</button>
   </div>
-  <div><div class="chips"><span class="chip p1">Phase ${pl.p.n}: ${pl.p.name}</span><span class="chip">Week ${pl.wk}</span>${d!==real&&real>=1&&real<=90?`<button class="chip acc" style="border:0" data-act="goto-today">Inniki ku po →</button>`:""}</div>
+  <div>${real<1?`<div class="note"><b>Day 1 start: ${fmt(dateOf(1))}</b> night. Innum ${1-real} naal irukku, ready aagu 💪</div>`:""}<div class="chips"><span class="chip p1">Phase ${pl.p.n}: ${pl.p.name}</span><span class="chip">Week ${pl.wk}</span>${d!==real&&real>=1&&real<=90?`<button class="chip acc" style="border:0" data-act="goto-today">Inniki ku po →</button>`:""}</div>
   <div class="phasebar">${PHASES.map(p=>`<div><i style="width:${pct(p)}%"></i></div>`).join("")}</div></div>`;
   if(pl.w.rest){
     h+=`<div class="card restday"><div class="label">Inniki</div><div class="big">${pl.w.name}</div><p class="muted" style="max-width:40ch;margin:8px auto 0">${pl.w.txt}</p><p style="margin:10px 0 0">Creatine + shake + saapadu ellam normal ah continue pannu. Rest day la kooda calories, protein target maaraadhu.</p></div>`;
