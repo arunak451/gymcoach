@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Night Gym Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a phone-first coaching app. Sticky day header, tab bar, cards. Exercise lessons open as a full sheet with an animated figure. */
+:root{
+  --bg:#ECF0F2; --surface:#FFFFFF; --surface2:#DFE6EA; --ink:#13212C; --muted:#56687A; --line:#C9D3DA;
+  --accent:#C98A0C; --accent-ink:#FFFFFF; --accent-soft:#F6E7C4; --teal:#0F7A71; --teal-soft:#D3ECE8; --band:#D2452F;
+  --fig:#13212C; --fig2:#8A9BAA; --good:#1F8A4C;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0D1820; --surface:#15232E; --surface2:#1D303D; --ink:#E5EDF2; --muted:#94A7B6; --line:#2A3F4E;
+  --accent:#F0B43C; --accent-ink:#1A1405; --accent-soft:#3A2F14; --teal:#4FC2B5; --teal-soft:#16352F; --band:#FF7A5E;
+  --fig:#E5EDF2; --fig2:#5E7385; --good:#4CC27E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1820; --surface:#15232E; --surface2:#1D303D; --ink:#E5EDF2; --muted:#94A7B6; --line:#2A3F4E;
+  --accent:#F0B43C; --accent-ink:#1A1405; --accent-soft:#3A2F14; --teal:#4FC2B5; --teal-soft:#16352F; --band:#FF7A5E;
+  --fig:#E5EDF2; --fig2:#5E7385; --good:#4CC27E; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px 8px}
+.brand{font-family:var(--f-display);font-weight:800;font-size:20px;letter-spacing:.04em;text-transform:uppercase}
+.brand span{color:var(--accent)}
+.save{font-size:12px;color:var(--muted)}
+nav.tabs{display:flex;gap:4px;padding-block:0 10px;overflow-x:auto}
+nav.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted);white-space:nowrap}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+main{padding-block:18px 60px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.1}
+h2{font-size:26px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+h3{font-size:20px;font-weight:700}
+.label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.daybar{display:flex;align-items:center;gap:10px}
+.daybar .num{font-family:var(--f-display);font-weight:800;font-size:56px;line-height:.9;font-variant-numeric:tabular-nums}
+.daybar .num small{font-size:24px;color:var(--muted);font-weight:600}
+.daybar .meta{flex:1;min-width:0}
+.iconbtn{border:1px solid var(--line);background:var(--surface);width:40px;height:40px;border-radius:10px;font-size:18px;display:grid;place-items:center;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface2);color:var(--ink)}
+.chip.p1{background:var(--teal-soft);color:var(--teal)}
+.chip.acc{background:var(--accent-soft);color:var(--accent)}
+.phasebar{display:grid;grid-template-columns:28fr 28fr 34fr;gap:3px;height:8px;margin-top:10px}
+.phasebar div{background:var(--surface2);border-radius:4px;position:relative;overflow:hidden}
+.phasebar i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.exlist{display:flex;flex-direction:column;gap:10px}
+.ex{display:grid;grid-template-columns:84px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;width:100%}
+.ex canvas{width:84px;height:70px;background:var(--surface2);border-radius:10px;display:block}
+.ex .t{min-width:0}
+.ex .t b{display:block;font-size:16px}
+.ex .sr{font-family:var(--f-display);font-weight:700;font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+.tick{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;font-weight:800;color:transparent}
+.tick.on{background:var(--good);border-color:var(--good);color:#fff}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;padding:12px 18px;border-radius:12px;font-size:15px}
+.btn.ghost{background:var(--surface2);color:var(--ink)}
+.btn.big{width:100%;padding:15px;font-size:17px}
+.btn.done{background:var(--good);color:#fff}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+summary{font-weight:700;cursor:pointer}
+ul.clean{margin:8px 0 0;padding-left:20px}
+ul.clean li{margin:3px 0}
+.restday{text-align:center;padding:28px 16px}
+.restday .big{font-family:var(--f-display);font-size:34px;font-weight:800;text-transform:uppercase}
+/* diet */
+.meal{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.meal:first-of-type{border-top:0}
+.meal .time{font-family:var(--f-display);font-weight:700;font-size:15px;width:76px;color:var(--teal);text-transform:uppercase}
+.meal .what{min-width:0}
+.meal .kc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.totals div{background:var(--surface2);border-radius:12px;padding:10px;text-align:center}
+.totals b{display:block;font-family:var(--f-display);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{overflow-x:auto}
+.note{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px}
+/* progress */
+.grid90{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.grid90 button{aspect-ratio:1;border:0;border-radius:6px;background:var(--surface2);font-size:11px;font-weight:600;color:var(--muted);padding:0;font-variant-numeric:tabular-nums}
+.grid90 button.rest{background:transparent;border:1px dashed var(--line)}
+.grid90 button.done{background:var(--good);color:#fff}
+.grid90 button.today{outline:2px solid var(--accent);outline-offset:1px;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=number],input[type=date]{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0}
+input[type=number]{width:110px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stats b{display:block;font-family:var(--f-display);font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+svg text{fill:var(--muted);font-size:10px;font-family:var(--f-body)}
+/* plan */
+.phase{border-left:0}
+.phase .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.week div{background:var(--surface2);border-radius:8px;padding:6px 2px;text-align:center;font-size:11px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.week div.r{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+/* lesson sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet .bar{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding-block:10px;border-bottom:1px solid var(--line);z-index:2}
+.sheet .bar h3{flex:1;min-width:0;font-size:22px;text-transform:uppercase}
+.stage{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.stage canvas{display:block;width:100%;aspect-ratio:26/20;max-width:100%}
+.stage .cue{position:absolute;left:12px;top:10px;font-family:var(--f-display);font-weight:800;font-size:22px;text-transform:uppercase;color:var(--accent);letter-spacing:.03em}
+.stage .tempo{position:absolute;left:12px;top:38px;font-size:12px;color:var(--muted)}
+.stage .ctl{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.stage .ctl button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px}
+ol.steps li::before{content:counter(s);font-family:var(--f-display);font-weight:800;font-size:18px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.warn li{color:var(--ink)}
+.warn li::marker{content:"✕  ";color:var(--band);font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two>div{min-width:0}
+.follow{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.counter{display:flex;align-items:baseline;justify-content:center;gap:14px;font-family:var(--f-display)}
+.counter .rep{font-size:84px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.counter .of{font-size:28px;color:var(--muted);font-weight:600}
+.setdots{display:flex;gap:6px;justify-content:center}
+.setdots i{width:28px;height:8px;border-radius:4px;background:var(--surface2)}
+.setdots i.on{background:var(--good)}
+.setdots i.cur{background:var(--accent)}
+.resting{text-align:center;background:var(--teal-soft);color:var(--teal);border-radius:16px;padding:18px}
+.resting b{display:block;font-family:var(--f-display);font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+@media (max-width:460px){.two{grid-template-columns:1fr}.daybar .num{font-size:46px}.stats b{font-size:24px}.totals b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="toprow"><div class="brand">Night <span>Gym</span> Coach</div><div class="save" id="saveState">Loading…</div></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="today" aria-selected="true">Inniki Workout</button>
+    <button role="tab" data-tab="diet" aria-selected="false">Saapadu</button>
+    <button role="tab" data-tab="progress" aria-selected="false">Progress</button>
+    <button role="tab" data-tab="plan" aria-selected="false">90 Day Plan</button>
+  </nav>
+</div></header>
+
+<main class="wrap" id="main"></main>
+
+<div class="sheet" id="sheet" hidden></div>
+
+<script>
+/* ================= EXERCISE LIBRARY ================= */
+const STAND={head:[150,45],sh:[150,65],hip:[150,120],kn:[150,160],ft:[150,198],toe:[166,200],el:[152,93],hd:[154,120]};
+const S=o=>Object.assign({},STAND,o);
+const shiftY=(p,dy,keep)=>{const o={};for(const k in p){o[k]=keep.includes(k)?p[k]:[p[k][0],p[k][1]+dy]}return o};
+const FRONT={head:[150,40],nk:[150,58],shL:[130,64],shR:[170,64],hip:[150,118],hipL:[140,120],hipR:[160,120],knL:[138,160],knR:[162,160],ftL:[136,198],ftR:[164,198],elL:[126,92],hdL:[124,120],elR:[174,92],hdR:[176,120]};
+const F=o=>Object.assign({},FRONT,o);
+const FRONT_BONES=[["nk","hip"],["shL","shR"],["shL","elL"],["elL","hdL"],["shR","elR"],["elR","hdR"],["hipL","hipR"],["hipL","knL"],["knL","ftL"],["hipR","knR"],["knR","ftR"]];
+const LIE={head:[58,186],sh:[80,192],hip:[135,194],el:[105,198],hd:[128,198]};
+
+const EX={
+ pushup:{name:"Push-up",muscles:"Nenju, shoulder, tricep",kind:"reps",
+  A:{head:[82,144],sh:[100,150],el:[100,174],hd:[100,198],hip:[152,169],kn:[189,182],ft:[228,194],toe:[236,200]},
+  B:{head:[80,178],sh:[100,182],el:[119,171],hd:[100,198],hip:[155,188],kn:[194,192],ft:[228,194],toe:[236,200]},
+  t:[2000,300,1000,300],cueB:"Keela",cueA:"Thallu",
+  steps:["Kai shoulder alavu vida konjam wide ah, viral munnadi paakura maadhiri thara la vei.","Thala la irundhu kudhikaal varaikum body oru stick maadhiri nera irukanum. Vayitha tight ah pidi.","2 sec la mella keela po. Elbow 45° la pinnadi pogattum, side la virikaatha.","Nenju thara-va thodura alavuku vandhu, thara-va thalli mela vaa."],
+  mistakes:["Hip keela thongudhu (banana back)","Elbow T shape ah side la virikiradhu","Paathi dhooram mattum keela poradhu"],
+  breath:"Keela pogumbothu moochu ulla, mela varumbothu veliya.",
+  easy:"Knee push-up: muttiya thara la vechu pannu.",hard:"Kaal-a bed mela vechu (decline) pannu."},
+ kneepush:{name:"Knee Push-up",muscles:"Nenju, shoulder, tricep",kind:"reps",
+  A:{head:[82,146],sh:[100,152],el:[100,175],hd:[100,198],hip:[148,178],kn:[182,197],ft:[214,180],toe:[220,176]},
+  B:{head:[80,180],sh:[100,183],el:[119,172],hd:[100,198],hip:[154,192],kn:[182,197],ft:[214,180],toe:[220,176]},
+  t:[2000,300,1000,300],cueB:"Keela",cueA:"Thallu",
+  steps:["Muttiya thara la vei, kaal-a mela thookku.","Thala la irundhu mutti varaikum nera line.","Nenja keela kondu po, elbow 45°.","Thallitu mela vaa."],
+  mistakes:["Hip-a mela thookradhu","Thala-va mattum keela kondu poradhu"],breath:"Keela ulla, mela veliya.",
+  easy:"Wall push-up (suvara pidichu).",hard:"Normal push-up ku maaru."},
+ decline:{name:"Decline Push-up",muscles:"Mel nenju, shoulder",kind:"reps",box:[208,165,52,35],
+  A:{head:[80,158],sh:[100,160],el:[100,179],hd:[100,198],hip:[155,161],kn:[194,162],ft:[232,163],toe:[240,162]},
+  B:{head:[80,186],sh:[100,185],el:[120,176],hd:[100,198],hip:[154,176],kn:[194,169],ft:[232,163],toe:[240,162]},
+  t:[2000,300,1000,300],cueB:"Keela",cueA:"Thallu",
+  steps:["Kaal-a bed or chair mela vei, kai thara la.","Body nera, vayiru tight.","Mella nenja keela kondu po.","Balam ah thallitu mela vaa."],
+  mistakes:["Hip mela thookradhu (V shape)","Kazhuthu munnadi thalradhu"],breath:"Keela ulla, mela veliya.",
+  easy:"Normal push-up.",hard:"3 sec keela, 1 sec bottom la hold."},
+ bandpush:{name:"Band Push-up",muscles:"Nenju, tricep",kind:"reps",band:[["hd","sh"]],
+  A:{head:[82,144],sh:[100,150],el:[100,174],hd:[100,198],hip:[152,169],kn:[189,182],ft:[228,194],toe:[236,200]},
+  B:{head:[80,178],sh:[100,182],el:[119,171],hd:[100,198],hip:[155,188],kn:[194,192],ft:[228,194],toe:[236,200]},
+  t:[2000,300,1000,300],cueB:"Keela",cueA:"Thallu",
+  steps:["Band-a muthugu mela suththi rendu kaiyalayum thara la amukki pidi.","Push-up position, body nera.","Mella keela po.","Band tension-a thandi balam ah thallu."],
+  mistakes:["Band slip aagi mugathula adikum, kai la nalla pidi","Body thongudhu"],breath:"Keela ulla, mela veliya.",
+  easy:"Light band or band illama.",hard:"Heavy band + kaal bed mela."},
+ goblet:{name:"Goblet Squat",muscles:"Thodai, glutes",kind:"reps",db:["hd"],
+  A:S({el:[160,92],hd:[158,76]}),
+  B:{head:[165,80],sh:[158,100],el:[170,122],hd:[168,105],hip:[140,152],kn:[178,168],ft:[150,198],toe:[166,200]},
+  t:[2500,300,1200,300],cueB:"Utkaaru",cueA:"Ezhundhiru",
+  steps:["Dumbbell-a nenju kitta rendu kaiyalayum cup maadhiri pidi.","Kaal shoulder alavu, kaal viral konjam veliya paakanum.","Chair la utkaara maadhiri hip-a pinnadi thallitu mella keela po. Nenju mela paakanum.","Thodai thara ku parallel aanadhum kudhikaal la thallitu ezhundhiru."],
+  mistakes:["Kudhikaal thara la irundhu mela thookradhu","Mutti ulla pakkam madangudhu","Muthugu munnadi valaiyudhu"],
+  breath:"Keela pogumbothu ulla, mela varumbothu veliya.",
+  easy:"Weight illama bodyweight squat.",hard:"Bottom la 2 sec hold, illa 4 sec keela."},
+ bandrow:{name:"Band Row",muscles:"Muthugu, bicep",kind:"reps",band:[["hd","ft"]],
+  A:{head:[198,80],sh:[183,90],el:[184,117],hd:[186,144],hip:[140,125],kn:[158,160],ft:[150,198],toe:[166,200]},
+  B:{head:[198,80],sh:[183,90],el:[158,104],hd:[166,130],hip:[140,125],kn:[158,160],ft:[150,198],toe:[166,200]},
+  t:[1000,1000,2000,300],cueB:"Izhu + squeeze",cueA:"Mella vidu",
+  steps:["Band-a rendu kaal ku keela vechu, rendu munaiyum pidi.","Mutti konjam madakki, hip-a pinnadi thallitu munnadi kuni. Muthugu flat.","Elbow-a pinnadi, hip nokki izhu. Shoulder blade rendum serura maadhiri 1 sec squeeze.","2 sec la mella kai-a keela vidu."],
+  mistakes:["Muthugu valaiyudhu (cat back)","Kai la mattum izhukuradhu, elbow-a nenaikaama","Body-a mela keela aatturadhu"],
+  breath:"Izhukumbothu veliya, vidumbothu ulla.",easy:"Light band, illa nimirndhu nindu pannu.",hard:"Band-a short ah pidi illa rendu band."},
+ onearm:{name:"One-arm Dumbbell Row",muscles:"Muthugu (lats)",kind:"reps",each:true,db:["hd"],box:[200,150,50,50],
+  A:{head:[198,80],sh:[183,90],el:[184,117],hd:[186,144],el2:[200,118],hd2:[212,148],hip:[140,125],kn:[158,160],ft:[150,198],toe:[166,200]},
+  B:{head:[198,80],sh:[183,90],el:[158,104],hd:[166,130],el2:[200,118],hd2:[212,148],hip:[140,125],kn:[158,160],ft:[150,198],toe:[166,200]},
+  t:[1000,1000,2000,300],cueB:"Izhu",cueA:"Mella vidu",
+  steps:["Oru kai-a chair or bed mela vechu support pannu.","Matha kai la dumbbell, kai nera keela thongattum. Muthugu flat.","Dumbbell-a hip pakkam izhu, elbow body oda close ah.","Mela 1 sec squeeze, aprom mella keela vidu. Set mudinjadhum matha kai."],
+  mistakes:["Body-a suththi izhukuradhu","Shoulder kaadhu pakkam yerudhu"],breath:"Izhukumbothu veliya.",
+  easy:"Kammi reps, slow ah.",hard:"Band-um dumbbell-um serthu pidi."},
+ press:{name:"Shoulder Press",muscles:"Shoulder, tricep",kind:"reps",db:["hd"],
+  A:S({el:[160,82],hd:[156,62]}),B:S({el:[156,38],hd:[153,12]}),
+  t:[1000,300,2000,300],cueB:"Thallu mela",cueA:"Mella keela",
+  steps:["Nera nindu, dumbbell-a kaadhu alavula pidi. Elbow konjam munnadi.","Vayiru tight, kudhikaal thara la strong ah.","Thala mela nera thallu, kai straight aagum varaikum.","2 sec la mella kaadhu alavu ku kondu vaa."],
+  mistakes:["Muthugu pinnadi valaiyudhu","Kaal-a use panni jerk pannuradhu"],breath:"Thallumbothu veliya, keela ulla.",
+  easy:"Utkaandhu pannu, oru kai oru kai.",hard:"Oru kai mattum, illa band kaal keela vechu serthu."},
+ rdl:{name:"Romanian Deadlift",muscles:"Hamstring, glutes, keel muthugu",kind:"reps",rod:"hd",
+  A:S({el:[152,93],hd:[155,121]}),
+  B:{head:[197,90],sh:[180,98],el:[181,126],hd:[182,153],hip:[132,124],kn:[156,160],ft:[150,198],toe:[166,200]},
+  t:[2500,300,1200,300],cueB:"Hip pinnadi",cueA:"Hip munnadi",
+  steps:["Rod-a thodai munnadi pidi, mutti konjam mattum madakku.","Hip-a pinnadi suvaru thodura maadhiri thallu. Rod kaal-a urasitu keela pogattum.","Thodai pinnadi (hamstring) stretch feel aagum pothu niruthu. Muthugu nera.","Hip-a munnadi thallitu, glutes squeeze panni nimiru."],
+  mistakes:["Muthugu valaiyudhu (danger!)","Squat maadhiri mutti romba madakkuradhu","Rod body vittu dhooram poradhu"],
+  breath:"Keela ulla, mela veliya.",easy:"Weight illama mirror paathu practice.",hard:"Oru kaal RDL."},
+ curl:{name:"Bicep Curl",muscles:"Bicep",kind:"reps",db:["hd"],
+  A:S({el:[151,93],hd:[152,121]}),B:S({el:[151,93],hd:[172,72]}),
+  t:[1000,500,2000,200],cueB:"Curl",cueA:"Mella keela",
+  steps:["Nera nindu, dumbbell kai la, palm munnadi paakanum.","Elbow-a body pakkathula lock pannu.","Forearm mattum mela thookku, mela squeeze.","2 sec la mella keela vidu."],
+  mistakes:["Body-a aatti swing pannuradhu","Elbow munnadi poradhu"],breath:"Mela thookumbothu veliya.",
+  easy:"Light band curl.",hard:"Band + dumbbell serthu."},
+ rodcurl:{name:"Rod Curl",muscles:"Bicep",kind:"reps",rod:"hd",
+  A:S({el:[151,93],hd:[152,121]}),B:S({el:[151,93],hd:[172,72]}),
+  t:[1000,500,2000,200],cueB:"Curl",cueA:"Mella keela",
+  steps:["Rod-a shoulder alavu grip la pidi, palm mela.","Elbow body pakkam lock.","Rod-a nenju varaikum thookku.","Mella keela."],
+  mistakes:["Swing pannuradhu","Wrist madangudhu"],breath:"Thookumbothu veliya.",easy:"Kammi weight.",hard:"3 sec keela."},
+ hammer:{name:"Hammer Curl",muscles:"Bicep, forearm",kind:"reps",db:["hd"],
+  A:S({el:[151,93],hd:[152,121]}),B:S({el:[151,93],hd:[172,72]}),
+  t:[1000,500,2000,200],cueB:"Curl",cueA:"Mella keela",
+  steps:["Dumbbell-a suththi pidikra maadhiri (thumb mela) pidi.","Elbow lock.","Mela thookku, squeeze.","Mella keela."],
+  mistakes:["Swing","Paathi range"],breath:"Thookumbothu veliya.",easy:"Oru kai oru kai.",hard:"Top la 2 sec hold."},
+ tricep:{name:"Overhead Tricep Extension",muscles:"Tricep",kind:"reps",db:["hd"],
+  A:S({el:[156,30],hd:[140,52]}),B:S({el:[156,30],hd:[160,4]}),
+  t:[1000,300,2000,300],cueB:"Nera thallu",cueA:"Thala pinnadi",
+  steps:["Dumbbell-a rendu kaiyalayum thala mela pidi.","Elbow kaadhu pakkathula, mela paakanum.","Forearm mattum thala pinnadi mella madakku.","Elbow nagaraama kai-a nera thallu."],
+  mistakes:["Elbow side la virikiradhu","Muthugu valaiyudhu"],breath:"Thallumbothu veliya.",easy:"Utkaandhu pannu.",hard:"Band serthu."},
+ lateral:{name:"Band Lateral Raise",muscles:"Side shoulder",kind:"reps",front:true,band:[["hdL","ftL"],["hdR","ftR"]],
+  A:F({}),B:F({elL:[106,68],hdL:[80,70],elR:[194,68],hdR:[220,70]}),
+  t:[1000,500,2000,200],cueB:"Side la thookku",cueA:"Mella keela",
+  steps:["Band-a kaal ku keela vechu rendu munaiyum pidi.","Elbow konjam madakki vei.","Kai-a side la shoulder alavu varaikum thookku (T shape).","Mella keela vidu."],
+  mistakes:["Shoulder kaadhu pakkam yerudhu","Shoulder ku mela thookradhu","Swing"],breath:"Thookumbothu veliya.",
+  easy:"Dumbbell illama, light band.",hard:"Top la 2 sec hold."},
+ pullapart:{name:"Band Pull-apart",muscles:"Pin shoulder, muthugu",kind:"reps",front:true,band:[["hdL","hdR"]],
+  A:F({elL:[138,80],hdL:[145,84],elR:[162,80],hdR:[155,84]}),B:F({elL:[106,70],hdL:[80,70],elR:[194,70],hdR:[220,70]}),
+  t:[1000,800,1500,200],cueB:"Vari izhu",cueA:"Mella vidu",
+  steps:["Band-a nenju munnadi shoulder alavu la pidi, kai nera.","Shoulder keela, nenju mela.","Band-a rendu side ku izhu, nenju varaikum. Shoulder blade squeeze.","Mella munnadi kondu vaa."],
+  mistakes:["Kai madakkuradhu","Muthugu valaiyudhu"],breath:"Izhukumbothu veliya.",easy:"Wide grip.",hard:"Close grip, heavy band."},
+ bulgarian:{name:"Bulgarian Split Squat",muscles:"Thodai, glutes",kind:"reps",each:true,db:["hd"],box:[200,168,52,32],
+  A:{head:[149,45],sh:[148,65],el:[150,94],hd:[150,121],hip:[146,120],kn:[128,158],ft:[118,198],toe:[134,200],kn2:[170,153],ft2:[214,166]},
+  B:{head:[164,78],sh:[162,98],el:[163,126],hd:[163,152],hip:[160,152],kn:[122,160],ft:[118,198],toe:[134,200],kn2:[180,188],ft2:[214,166]},
+  t:[2500,300,1200,300],cueB:"Keela",cueA:"Mela",
+  steps:["Pinnadi kaal-a bed or chair mela vei. Munnadi kaal 2 adi dhooram.","Body nera, dumbbell kai la.","Pinnadi mutti thara-va thodura maadhiri nera keela po.","Munnadi kaal kudhikaal la thallitu mela vaa. Set mudinjadhum kaal maathu."],
+  mistakes:["Munnadi mutti ulla madangudhu","Munnadi kaal romba close","Balance ku body aaduradhu"],
+  breath:"Keela ulla, mela veliya.",easy:"Weight illama, suvara pidichu.",hard:"Rendu kai la weight + 3 sec keela."},
+ bridge:{name:"Glute Bridge",muscles:"Glutes, hamstring",kind:"reps",
+  A:Object.assign({},LIE,{kn:[170,165],ft:[190,196],toe:[204,200]}),
+  B:Object.assign({},LIE,{hip:[132,175],kn:[174,162],ft:[190,196],toe:[204,200]}),
+  t:[1000,1000,1500,300],cueB:"Hip mela + squeeze",cueA:"Mella keela",
+  steps:["Malla padu, mutti madakki, kaal thara la hip alavu.","Band iruntha mutti mela potuko.","Kudhikaal thara la thallitu hip-a mela thookku. Shoulder-mutti oru line.","Top la 1 sec glutes squeeze, mella keela."],
+  mistakes:["Muthugu la arch panradhu","Kaal viral la thallradhu"],breath:"Thookumbothu veliya.",easy:"Kammi reps.",hard:"Oru kaal bridge, illa dumbbell hip mela."},
+ calf:{name:"Calf Raise",muscles:"Calf (kenda sadhai)",kind:"reps",each:true,
+  A:STAND,B:shiftY(STAND,-10,["toe"]),
+  t:[800,800,1500,200],cueB:"Viral la nil",cueA:"Mella keela",
+  steps:["Suvara light ah pidichu oru kaal la nil (or rendu kaal).","Kaal viral la mela ezhundhu nil.","Top la 1 sec squeeze.","Mella keela, kudhikaal thara thodaama adutha rep."],
+  mistakes:["Bounce panradhu","Fast ah pannradhu"],breath:"Normal ah moochu vidu.",easy:"Rendu kaal.",hard:"Step mela nindu, dumbbell kai la."},
+ legraise:{name:"Leg Raise",muscles:"Keel vayiru (abs)",kind:"reps",
+  A:Object.assign({},LIE,{kn:[175,193],ft:[213,193],toe:[219,186]}),
+  B:Object.assign({},LIE,{kn:[140,155],ft:[143,117],toe:[151,113]}),
+  t:[1200,300,2500,300],cueB:"Kaal mela",cueA:"Mella keela",
+  steps:["Malla padu, kai hip pakkathula thara la.","Keel muthugu-va thara la amukki pidi.","Kaal-a nera vechu 90° varaikum thookku.","3 sec la mella keela, thara thodaama nippattu."],
+  mistakes:["Muthugu thara vittu mela yerudhu","Kaal-a fast ah poduradhu"],breath:"Thookumbothu veliya.",easy:"Mutti madakki pannu.",hard:"Keela 2 sec hold."},
+ pike:{name:"Pike Push-up",muscles:"Shoulder",kind:"reps",
+  A:{head:[98,162],sh:[110,148],el:[104,173],hd:[100,198],hip:[158,125],kn:[174,160],ft:[190,196],toe:[200,200]},
+  B:{head:[102,188],sh:[118,172],el:[128,184],hd:[100,198],hip:[162,130],kn:[178,163],ft:[190,196],toe:[200,200]},
+  t:[2000,300,1000,300],cueB:"Thala keela",cueA:"Thallu",
+  steps:["Push-up position la irundhu hip-a mela thookku, ulta V shape.","Kai shoulder alavu, thala kai naduvula.","Thala-va kai munnadi thara pakkam mella kondu po.","Thallitu mela vaa."],
+  mistakes:["Hip keela varudhu (normal push-up aagidum)","Thala thara la adikum, mella pannu"],breath:"Keela ulla, mela veliya.",
+  easy:"Kaal-a kai pakkam close ah vei.",hard:"Kaal-a chair mela vei."},
+ floorpress:{name:"Dumbbell Floor Press",muscles:"Nenju, tricep",kind:"reps",db:["hd"],
+  A:Object.assign({},LIE,{kn:[168,165],ft:[190,196],toe:[204,200],el:[98,198],hd:[100,170]}),
+  B:Object.assign({},LIE,{kn:[168,165],ft:[190,196],toe:[204,200],el:[82,166],hd:[81,140]}),
+  t:[1000,300,2000,500],cueB:"Thallu mela",cueA:"Mella keela",
+  steps:["Thara la malla padu, mutti madakku.","Dumbbell nenju pakkam, elbow thara la.","Nenju mela nera thallu.","Mella keela, elbow thara-va lightaa thodanum."],
+  mistakes:["Elbow-a thara la adikiradhu","Wrist pinnadi madangudhu"],breath:"Thallumbothu veliya.",easy:"Light.",hard:"Band-a muthugu pinnadi serthu."},
+ dips:{name:"Chair Dips",muscles:"Tricep, nenju",kind:"reps",box:[48,160,52,40],
+  A:{head:[104,86],sh:[108,106],el:[100,134],hd:[96,160],hip:[112,158],kn:[152,162],ft:[190,196],toe:[204,200]},
+  B:{head:[112,114],sh:[112,134],el:[80,142],hd:[96,160],hip:[116,186],kn:[156,180],ft:[192,196],toe:[206,200]},
+  t:[2000,300,1000,300],cueB:"Keela",cueA:"Thallu",
+  steps:["Strong chair-a suvaru pakkam vei. Kai chair edge la, viral munnadi.","Kaal munnadi, hip chair-ku close ah.","Elbow pinnadi madakki 90° varaikum keela po.","Thallitu mela vaa."],
+  mistakes:["Elbow side la virikiradhu","Shoulder kaadhu pakkam yerudhu","Romba keela poradhu (shoulder vali)"],breath:"Keela ulla, mela veliya.",
+  easy:"Mutti madakki kaal close ah.",hard:"Kaal-a innoru chair mela."},
+ plank:{name:"Plank",muscles:"Full core",kind:"time",
+  A:{head:[80,168],sh:[100,172],el:[100,198],hd:[125,198],hip:[155,180],kn:[193,188],ft:[230,195],toe:[236,200]},
+  B:{head:[80,168],sh:[100,172],el:[100,198],hd:[125,198],hip:[155,178],kn:[193,187],ft:[230,195],toe:[236,200]},
+  t:[1800,200,1800,200],cueB:"Hold",cueA:"Hold",
+  steps:["Elbow shoulder ku nera keela, forearm thara la.","Kaal viral la body-a thookku.","Thala la irundhu kudhikaal varaikum nera line. Vayiru, glutes tight.","Time mudiyura varaikum hold, moochu nirutha koodathu."],
+  mistakes:["Hip mela thookradhu","Hip keela thongudhu","Moochu adakkuradhu"],breath:"Mella, steady ah moochu vidu.",
+  easy:"Mutti thara la vechu.",hard:"Oru kaal thookku."}
+};
+
+/* ================= PROGRAM ================= */
+const W={
+ full:{name:"Full Body",ex:[["pushup",3,8],["goblet",3,12],["bandrow",3,12],["press",3,10],["rdl",3,12],["curl",2,12],["plank",3,30]]},
+ upper:{name:"Upper Body",ex:[["decline",4,8],["bandrow",4,12],["onearm",3,10],["press",3,12],["lateral",3,15],["curl",3,12],["tricep",3,12]]},
+ lower:{name:"Lower Body + Abs",ex:[["goblet",4,15],["bulgarian",3,10],["rdl",4,12],["bridge",3,15],["calf",3,20],["legraise",3,12]]},
+ push:{name:"Push Day",ex:[["bandpush",4,10],["pike",4,8],["floorpress",4,12],["lateral",4,15],["dips",4,12]]},
+ pull:{name:"Pull Day",ex:[["bandrow",4,15],["onearm",4,12],["pullapart",4,20],["rodcurl",4,12],["hammer",4,12]]},
+ legs:{name:"Leg Day",ex:[["goblet",5,15],["bulgarian",4,12],["rdl",4,15],["bridge",4,20],["calf",4,25],["legraise",4,15],["plank",3,45]]},
+ active:{name:"Active Rest",rest:true,txt:"20–30 min nadai (walk) + 10 min stretch. Workout illa."},
+ off:{name:"Full Rest",rest:true,txt:"Inniki full rest. Nalla saapdu, 8 mani thoongu. Muscle valarradhu inniki tha."}
+};
+const PHASES=[
+ {n:1,name:"Base Build",from:1,to:28,cycle:["full","active","full","active","full","active","off"],rest:75,min:"40–45 min",goal:"Form kathukurom. Body-a training ku pazhakkurom."},
+ {n:2,name:"Upper / Lower",from:29,to:56,cycle:["upper","lower","off","upper","lower","active","off"],rest:60,min:"45–55 min",goal:"Volume yethurom. Slow tempo, oru kai / oru kaal exercises."},
+ {n:3,name:"Push / Pull / Legs",from:57,to:90,cycle:["push","pull","legs","off","push","pull","legs"],rest:60,min:"50–60 min",goal:"Ovvoru muscle-um vaarathula 2 thadava. Max effort."}
+];
+const WARMUP=["Kai suththu: munnadi 10, pinnadi 10","Jumping jacks: 30","Bodyweight squat: 10","Band pull-apart: 15","Hip suththu: 10 ovvoru side","Light push-up: 5"];
+const COOL=["Nenju stretch (kathavu pidichu): 30 sec","Hamstring stretch: 30 sec ovvoru kaal","Quad stretch (nindu kaal pidi): 30 sec","Child pose: 45 sec","Shoulder cross stretch: 30 sec ovvoru kai"];
+function phaseOf(d){return PHASES.find(p=>d>=p.from&&d<=p.to)}
+function planFor(d){
+  const p=phaseOf(d),i=(d-p.from)%7,key=p.cycle[i],w=W[key];
+  const wk=Math.min(5,Math.floor((d-p.from)/7)+1);
+  if(w.rest)return{p,key,w,wk};
+  const ex=w.ex.map(([id,sets,base])=>{const e=EX[id];const reps=e.kind==="time"?base+(wk-1)*10:base+(wk-1)*2;return{id,sets,reps}});
+  return{p,key,w,wk,ex};
+}
+
+/* ================= DIET ================= */
+const MEALS=[
+ {k:"m1",time:"Kaalai",what:"4 idli or 3 dosa + 3 muttai (or paneer 50g) + 1 glass paal",kc:650,p:30},
+ {k:"m2",time:"11 mani",what:"1 vazhaipazham + 1 kai pidi verkadalai / pottukadalai",kc:250,p:8},
+ {k:"m3",time:"Madhiyam",what:"2 cup saadham + paruppu/sambar + chicken 100–150g (or soya 50g / channa) + thayir",kc:750,p:35},
+ {k:"m4",time:"Pre-workout",what:"Workout ku 1–1.5 mani munnadi: 2 muttai / sundal + 1 vazhaipazham",kc:250,p:13},
+ {k:"cr",time:"20 min munnadi",what:"Creatine 3–5g + thanni (rest day la kooda daily)",kc:0,p:0},
+ {k:"m5",time:"Workout aprom",what:"Shake: paal 300ml + 2 vazhaipazham + 30g verkadalai + 40g oats + mass gainer 1 scoop",kc:1100,p:40},
+ {k:"wt",time:"Full day",what:"Thanni 3.5–4 litre",kc:0,p:0}
+];
+const SHAKE=[["Paal","300 ml",190,10],["Vazhaipazham","2",210,2],["Verkadalai / peanut butter","30 g",170,7],["Oats","40 g",150,5],["Mass gainer","1 scoop*",380,15]];
+
+/* ================= STATE + STORAGE ================= */
+const todayISO=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()).toISOString().slice(0,10)};
+function localISO(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
+const TODAY=localISO(new Date());
+let state={start:TODAY,days:{},weights:[{date:TODAY,kg:49}]};
+const LS="nightgymcoach.v1";
+try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s&&s.start)state=s}catch(e){}
+let dbRef=null,saveT=null;
+const saveEl=document.getElementById("saveState");
+function setSave(t){saveEl.textContent=t}
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+  clearTimeout(saveT);
+  if(!dbRef){setSave("Indha browser la save aachu");return}
+  setSave("Saving…");
+  saveT=setTimeout(()=>{dbRef.set(JSON.parse(JSON.stringify(state))).then(()=>setSave("Saved ✓")).catch(()=>setSave("Save aagala, browser la mattum irukku"))},700);
+}
+(async()=>{
+  const timer=setTimeout(()=>{if(!dbRef)setSave("Indha browser la save aagum")},10000);
+  try{
+    if(!window.claude||!window.claude.use){clearTimeout(timer);setSave("Indha browser la save aagum");return}
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!db||!user){clearTimeout(timer);setSave("Indha browser la save aagum");return}
+    const id=await user.id();
+    if(!id){clearTimeout(timer);setSave("Indha browser la save aagum");return}
+    const ref=db.collection("data/users/"+id).doc("progress");
+    const snap=await ref.get();
+    clearTimeout(timer);
+    dbRef=ref;
+    const d=snap.exists?snap.data():null;
+    if(d&&d.start){state=JSON.parse(JSON.stringify(d));try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}render();setSave("Saved ✓")}
+    else{save()}
+  }catch(e){clearTimeout(timer);setSave("Indha browser la save aagum")}
+})();
+
+const dayNum=()=>{const s=new Date(state.start+"T00:00:00"),t=new Date(TODAY+"T00:00:00");return Math.floor((t-s)/864e5)+1};
+const clampDay=d=>Math.max(1,Math.min(90,d));
+const dateOf=d=>{const s=new Date(state.start+"T00:00:00");s.setDate(s.getDate()+d-1);return s};
+const fmt=dt=>dt.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+const dayRec=d=>state.days[d]||(state.days[d]={ex:{},diet:{},done:false});
+let viewDay=clampDay(dayNum());
+let tab="today";
+
+/* ================= FIGURE RENDERING ================= */
+function tokens(){const cs=getComputedStyle(document.documentElement);const g=n=>cs.getPropertyValue(n).trim();return{fig:g("--fig"),fig2:g("--fig2"),acc:g("--accent"),band:g("--band"),line:g("--line"),s2:g("--surface2"),teal:g("--teal")}}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function lerpPose(A,B,t){const o={};for(const k of new Set([...Object.keys(A),...Object.keys(B)])){const a=A[k]||B[k],b=B[k]||A[k];o[k]=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}return o}
+function frameOf(e){if(e._fr)return e._fr;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+  [e.A,e.B].forEach(P=>{for(const k in P)add(...P[k])});if(e.box){add(e.box[0],e.box[1]);add(e.box[0]+e.box[2],e.box[1]+e.box[3])}
+  const m=e.rod?32:16;x0-=m;x1+=m;y0-=14;y1=Math.max(y1,203);if(x1-x0<120){const c=(x0+x1)/2;x0=c-60;x1=c+60}return e._fr={x:x0,y:y0,w:x1-x0,h:y1-y0}}
+function drawFig(ctx,w,h,e,P,mini){
+  const T=tokens(),fr=frameOf(e),pad=mini?6:14,s=Math.min((w-2*pad)/fr.w,(h-2*pad)/fr.h),ox=(w-fr.w*s)/2-fr.x*s,oy=(h-fr.h*s)/2-fr.y*s+(mini?0:8);
+  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.strokeStyle=T.line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fr.x-40,201);ctx.lineTo(fr.x+fr.w+40,201);ctx.stroke();
+  if(e.box){ctx.fillStyle=T.s2;ctx.strokeStyle=T.fig2;ctx.lineWidth=2;const[x,y,bw,bh]=e.box;ctx.fillRect(x,y,bw,bh);ctx.strokeRect(x,y,bw,bh)}
+  const line=(a,b,c,wd)=>{if(!P[a]||!P[b])return;ctx.strokeStyle=c;ctx.lineWidth=wd;ctx.beginPath();ctx.moveTo(...P[a]);ctx.lineTo(...P[b]);ctx.stroke()};
+  const lw=mini?9:7;
+  if(e.front){
+    FRONT_BONES.forEach(([a,b])=>line(a,b,T.fig,lw));
+    ctx.fillStyle=T.fig;ctx.beginPath();ctx.arc(P.head[0],P.head[1],12,0,7);ctx.fill();line("head","nk",T.fig,lw);
+  }else{
+    line("sh","el2",T.fig2,lw);line("el2","hd2",T.fig2,lw);
+    line("hip","kn2",T.fig2,lw);line("kn2","ft2",T.fig2,lw);
+    [["sh","hip"],["hip","kn"],["kn","ft"],["ft","toe"],["sh","el"],["el","hd"]].forEach(([a,b])=>line(a,b,T.fig,lw));
+    if(P.head){const[hx,hy]=P.head,[sx,sy]=P.sh;ctx.strokeStyle=T.fig;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+(hx-sx)*.5,sy+(hy-sy)*.5);ctx.stroke();ctx.fillStyle=T.fig;ctx.beginPath();ctx.arc(hx,hy,11,0,7);ctx.fill()}
+  }
+  if(e.band){ctx.strokeStyle=T.band;ctx.lineWidth=3;ctx.setLineDash([]);e.band.forEach(([a,b])=>{const p=P[a],q=P[b];if(!p||!q)return;ctx.beginPath();if(a==="hd"&&b==="sh"){ctx.moveTo(p[0],p[1]);ctx.quadraticCurveTo(q[0]+10,q[1]-14,q[0]+28,q[1]-4)}else{ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}ctx.stroke()})}
+  if(e.db){e.db.forEach(k=>{const[x,y]=P[k];ctx.fillStyle=T.acc;ctx.fillRect(x-9,y-3,18,6);ctx.fillRect(x-11,y-7,6,14);ctx.fillRect(x+5,y-7,6,14)});
+    if(e.front){["hdL","hdR"].forEach(k=>{})}}
+  if(e.rod){const[x,y]=P[e.rod];ctx.strokeStyle=T.acc;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-26,y+2);ctx.lineTo(x+26,y-2);ctx.stroke();ctx.fillStyle=T.acc;ctx.fillRect(x-30,y-6,7,14);ctx.fillRect(x+23,y-8,7,14)}
+  ctx.restore();
+}
+function sizeCanvas(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));const ctx=c.getContext("2d");ctx.setTransform(d,0,0,d,0,0);return{ctx,w:r.width,h:r.height}}
+function drawStatic(c,id){const{ctx,w,h}=sizeCanvas(c);const e=EX[id];drawFig(ctx,w,h,e,lerpPose(e.A,e.B,.6),true)}
+
+class Anim{
+  constructor(canvas,e,cueEl){this.c=canvas;this.e=e;this.cue=cueEl;this.run=true;this.t0=performance.now();this.onRep=null;this.paused=false;this.pt=0;
+    this.total=e.t.reduce((a,b)=>a+b,0);this.lastCycle=0;this.resize();this.loop=this.loop.bind(this);this.raf=requestAnimationFrame(this.loop)}
+  resize(){const r=sizeCanvas(this.c);this.ctx=r.ctx;this.w=r.w;this.h=r.h}
+  setPaused(p){if(p===this.paused)return;this.paused=p;if(p)this.pt=performance.now();else this.t0+=performance.now()-this.pt}
+  restart(){this.t0=performance.now();this.lastCycle=0;this.paused=false}
+  loop(now){if(!this.run)return;
+    const e=this.e,el=(this.paused?this.pt:now)-this.t0,cyc=Math.floor(el/this.total),x=el%this.total,[a,h1,b]=e.t;
+    if(cyc>this.lastCycle){this.lastCycle=cyc;if(this.onRep&&e.kind==="reps")this.onRep()}
+    let t,cue;
+    if(x<a){t=ease(x/a);cue=e.cueB}else if(x<a+h1){t=1;cue=e.cueB}else if(x<a+h1+b){t=1-ease((x-a-h1)/b);cue=e.cueA}else{t=0;cue=e.cueA}
+    if(this.cue)this.cue.textContent=this.paused?"Pause":cue;
+    drawFig(this.ctx,this.w,this.h,e,lerpPose(e.A,e.B,t),false);
+    this.raf=requestAnimationFrame(this.loop)}
+  stop(){this.run=false;cancelAnimationFrame(this.raf)}
+}
+
+/* ================= UI HELPERS ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const srTxt=(id,x)=>EX[id].kind==="time"?`${x.sets} × ${x.reps}s`:`${x.sets} × ${x.reps}${EX[id].each?" /side":""}`;
+let audioCtx=null;
+function beep(f=880,ms=180){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+ms/1000);o.start();o.stop(audioCtx.currentTime+ms/1000)}catch(e){}}
+
+/* ================= TABS ================= */
+document.getElementById("tabs").addEventListener("click",ev=>{const b=ev.target.closest("button[data-tab]");if(!b)return;tab=b.dataset.tab;try{localStorage.setItem(LS+".tab",tab)}catch(e){}render();window.scrollTo(0,0)});
+try{const t=localStorage.getItem(LS+".tab");if(t)tab=t}catch(e){}
+
+function render(){
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  const m=$("#main");
+  if(tab==="today")m.innerHTML=renderToday();
+  else if(tab==="diet")m.innerHTML=renderDiet();
+  else if(tab==="progress")m.innerHTML=renderProgress();
+  else m.innerHTML=renderPlan();
+  m.querySelectorAll("canvas[data-ex]").forEach(c=>drawStatic(c,c.dataset.ex));
+}
+
+function renderToday(){
+  const d=viewDay,pl=planFor(d),rec=state.days[d]||{ex:{},done:false},real=dayNum();
+  const pct=p=>Math.max(0,Math.min(1,(d-p.from+1)/(p.to-p.from+1)))*100;
+  let h=`<div class="stack">
+  <div class="daybar">
+    <button class="iconbtn" data-act="prev" aria-label="Previous day">‹</button>
+    <div class="meta"><div class="num">Day ${d}<small> / 90</small></div>
+      <div class="muted" style="font-size:13px">${fmt(dateOf(d))}${d===real?" · <b style='color:var(--accent)'>Inniki</b>":""}</div></div>
+    <button class="iconbtn" data-act="next" aria-label="Next day">›</button>
+  </div>
+  <div><div class="chips"><span class="chip p1">Phase ${pl.p.n}: ${pl.p.name}</span><span class="chip">Week ${pl.wk}</span>${d!==real&&real>=1&&real<=90?`<button class="chip acc" style="border:0" data-act="goto-today">Inniki ku po →</button>`:""}</div>
+  <div class="phasebar">${PHASES.map(p=>`<div><i style="width:${pct(p)}%"></i></div>`).join("")}</div></div>`;
+  if(pl.w.rest){
+    h+=`<div class="card restday"><div class="label">Inniki</div><div class="big">${pl.w.name}</div><p class="muted" style="max-width:40ch;margin:8px auto 0">${pl.w.txt}</p><p style="margin:10px 0 0">Creatine + shake + saapadu ellam normal ah continue pannu.</p></div>`;
+  }else{
+    const doneN=pl.ex.filter(x=>rec.ex&&rec.ex[x.id]).length;
+    h+=`<div><h2>${pl.w.name}</h2><div class="muted" style="font-size:14px">${pl.p.min} · rest ${pl.p.rest} sec sets naduvula · ${doneN}/${pl.ex.length} mudinjiduchu</div></div>
+    <details><summary>Warm-up (5–7 min), first idhu</summary><ul class="clean">${WARMUP.map(x=>`<li>${x}</li>`).join("")}</ul></details>
+    <div class="exlist">${pl.ex.map(x=>`<div class="ex" role="group">
+      <canvas data-ex="${x.id}" aria-hidden="true"></canvas>
+      <button class="t" style="border:0;background:none;text-align:left;padding:0" data-act="lesson" data-id="${x.id}" data-sets="${x.sets}" data-reps="${x.reps}">
+        <b>${EX[x.id].name}</b><span class="sr">${srTxt(x.id,x)}</span><div class="muted" style="font-size:12px">${EX[x.id].muscles} · <u>Video + kathuko ▸</u></div></button>
+      <button class="tick ${rec.ex&&rec.ex[x.id]?"on":""}" data-act="tick" data-id="${x.id}" aria-label="Mark ${EX[x.id].name} done">✓</button></div>`).join("")}</div>
+    <details><summary>Cool-down stretch (5 min)</summary><ul class="clean">${COOL.map(x=>`<li>${x}</li>`).join("")}</ul></details>
+    <div class="note"><b>Progress rule:</b> Ellaa set-um target reps easy ah vandhuchuna, adutha thadava 3 sec slow ah keela po, illa band serthuko.</div>`;
+  }
+  h+=`<button class="btn big ${rec.done?"done":""}" data-act="daydone">${rec.done?"✓ Day "+d+" mudinjiduchu":"Day "+d+" complete nu mark pannu"}</button></div>`;
+  return h;
+}
+
+function renderDiet(){
+  const d=viewDay,rec=state.days[d]||{diet:{}},dt=rec.diet||{};
+  const kc=MEALS.reduce((a,m)=>a+m.kc,0),pr=MEALS.reduce((a,m)=>a+m.p,0);
+  const got=MEALS.filter(m=>dt[m.k]),gk=got.reduce((a,m)=>a+m.kc,0),gp=got.reduce((a,m)=>a+m.p,0);
+  return `<div class="stack">
+  <div><h2>Day ${d} Saapadu</h2><div class="muted" style="font-size:14px">Saapta udane tick pannu. Target: ~2600 kcal, 90g+ protein.</div></div>
+  <div class="totals"><div><span class="label">Calories</span><b>${gk}</b><span class="muted" style="font-size:12px">/ ${kc}</span></div><div><span class="label">Protein</span><b>${gp}g</b><span class="muted" style="font-size:12px">/ ${pr}g</span></div><div><span class="label">Thanni</span><b>${dt.wt?"✓":"—"}</b><span class="muted" style="font-size:12px">3.5–4 L</span></div></div>
+  <div class="card" style="padding-block:6px">${MEALS.map(m=>`<div class="meal"><div class="time">${m.time}</div><div class="what">${m.what}<div class="kc">${m.kc?`~${m.kc} kcal · ${m.p}g protein`:""}</div></div><button class="tick ${dt[m.k]?"on":""}" data-act="diet" data-k="${m.k}" aria-label="Mark ${m.time} done">✓</button></div>`).join("")}</div>
+  <div class="card"><h3>Un Night Shake</h3><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Item</th><th>Alavu</th><th style="text-align:right">kcal</th><th style="text-align:right">Protein</th></tr></thead><tbody>
+  ${SHAKE.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}g</td></tr>`).join("")}
+  <tr><td><b>Total</b></td><td></td><td class="n"><b>~1100</b></td><td class="n"><b>~39g</b></td></tr></tbody></table></div>
+  <p class="muted" style="font-size:13px;margin:8px 0 0">* Mass gainer brand-ku brand maarum. Un dabba label la "per serving" paathu correct pannu.</p></div>
+  <div class="card"><h3>Supplements</h3><ul class="clean">
+   <li><b>Creatine:</b> daily 3–5g, rest day la kooda. Scoop evlo gram nu label la paaru. Loading theva illa.</li>
+   <li>Muthal 2–3 vaaram 1–2kg sudden ah yerum. Adhu muscle la thanni, kozhuppu illa.</li>
+   <li><b>Mass gainer:</b> saapadukku bathila illa, saapadu kooda extra. Vaaram ½kg ku mela yerudhu na half scoop podu.</li></ul></div>
+  <div class="card"><h3>Veg na idhu use pannu</h3><p style="margin:6px 0 0">Muttai/chicken ku bathila: paneer 100g (18g protein), soya chunks 50g (26g), channa/rajma 1 cup (15g), thayir 1 cup (8g).</p></div>
+  <div class="note">2 vaaram aagiyum weight yeralana: shake la innoru vazhaipazham, illa 1 spoon peanut butter serthuko.</div>
+  </div>`;
+}
+
+function renderProgress(){
+  const real=dayNum();let done=0,streak=0;
+  for(let d=1;d<=90;d++)if(state.days[d]&&state.days[d].done)done++;
+  for(let d=Math.min(real,90);d>=1;d--){const r=state.days[d];if(planFor(d).w.rest&&!(r&&r.done)){continue}if(r&&r.done)streak++;else if(d!==real)break}
+  const ws=[...state.weights].sort((a,b)=>a.date<b.date?-1:1),last=ws.length?ws[ws.length-1].kg:49,first=ws.length?ws[0].kg:49;
+  const grid=Array.from({length:90},(_,i)=>{const d=i+1,r=state.days[d],rest=planFor(d).w.rest;return`<button class="${r&&r.done?"done":rest?"rest":""} ${d===real?"today":""}" data-act="openday" data-d="${d}" aria-label="Day ${d}">${d}</button>`}).join("");
+  return `<div class="stack">
+  <h2>Progress</h2>
+  <div class="stats"><div><span class="label">Days done</span><b>${done}</b><span class="muted" style="font-size:12px">/ 90</span></div>
+   <div><span class="label">Streak</span><b>${streak}</b><span class="muted" style="font-size:12px">workout days</span></div>
+   <div><span class="label">Weight</span><b>${last}</b><span class="muted" style="font-size:12px">${(last-first>=0?"+":"")+(last-first).toFixed(1)} kg</span></div></div>
+  <div class="card"><div class="ph" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Weight</h3><span class="muted" style="font-size:12px">Goal: 52–54 kg</span></div>
+   ${weightChart(ws)}
+   <div class="row" style="margin-top:10px"><input type="number" id="wkg" step="0.1" min="30" max="120" placeholder="kg" aria-label="Weight in kg"><input type="date" id="wdate" value="${TODAY}" aria-label="Date"><button class="btn" data-act="addw">Add</button></div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">Vaaram oru naal, kaalaila saapdurathuku munnadi weigh pannu.</p>
+   ${ws.length?`<div class="tbl" style="margin-top:6px"><table><tbody>${ws.slice().reverse().slice(0,8).map(w=>`<tr><td>${fmt(new Date(w.date+"T00:00:00"))}</td><td class="n">${w.kg} kg</td><td class="n"><button class="chip" style="border:0" data-act="delw" data-date="${w.date}" aria-label="Remove">✕</button></td></tr>`).join("")}</tbody></table></div>`:""}
+  </div>
+  <div class="card"><h3>90 Naal</h3><p class="muted" style="font-size:12px;margin:4px 0 10px">Pachai = mudinjadhu · dotted = rest day · tap panna andha day open aagum</p><div class="grid90">${grid}</div></div>
+  <div class="card"><h3>Start date</h3><p class="muted" style="font-size:13px;margin:4px 0 8px">Day 1 epo aarambicha? Idha vechu dhaan inniki enna day nu kanakku.</p>
+   <div class="row"><input type="date" id="sdate" value="${state.start}" aria-label="Start date"><button class="btn ghost" data-act="setstart">Save</button></div></div>
+  </div>`;
+}
+function weightChart(ws){
+  if(!ws.length)return`<p class="muted">Innum weight podala.</p>`;
+  const W0=320,H0=150,pl=34,pr=10,pt=10,pb=24;
+  const s0=new Date(state.start+"T00:00:00").getTime();
+  const xs=ws.map(w=>Math.max(0,(new Date(w.date+"T00:00:00").getTime()-s0)/864e5));
+  const lo=Math.min(47,...ws.map(w=>w.kg))-0, hi=Math.max(55,...ws.map(w=>w.kg));
+  const X=d=>pl+(Math.min(90,d)/90)*(W0-pl-pr),Y=k=>pt+(1-(k-lo)/(hi-lo))*(H0-pt-pb);
+  let g="";for(let k=Math.ceil(lo);k<=hi;k+=2)g+=`<line x1="${pl}" x2="${W0-pr}" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${Y(k)+3}" text-anchor="end">${k}</text>`;
+  [0,30,60,90].forEach(d=>g+=`<text x="${X(d)}" y="${H0-6}" text-anchor="middle">D${d||1}</text>`);
+  const goal=`<rect x="${pl}" y="${Y(54)}" width="${W0-pl-pr}" height="${Y(52)-Y(54)}" fill="var(--teal-soft)"/>`;
+  const pts=ws.map((w,i)=>`${X(xs[i])},${Y(w.kg)}`).join(" ");
+  const dots=ws.map((w,i)=>`<circle cx="${X(xs[i])}" cy="${Y(w.kg)}" r="${i===ws.length-1?4.5:3}" fill="var(--accent)"/>`).join("");
+  return `<svg viewBox="0 0 ${W0} ${H0}" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Weight chart">${goal}${g}<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${dots}</svg>`;
+}
+
+function renderPlan(){
+  const lab={full:"Full",upper:"Upper",lower:"Lower",push:"Push",pull:"Pull",legs:"Legs",active:"Walk",off:"Rest"};
+  return `<div class="stack"><h2>90 Day Plan</h2>
+  <p class="muted" style="margin:0">Equipment: 8kg combo (2 dumbbell + 3ft rod) + 11 pcs resistance band. Night workout. 49kg → 52–54kg target.</p>
+  ${PHASES.map(p=>`<div class="card phase"><div class="ph"><h3>Phase ${p.n}: ${p.name}</h3><span class="label">Day ${p.from}–${p.to}</span></div>
+   <p style="margin:6px 0 0">${p.goal}</p><p class="muted" style="font-size:13px;margin:4px 0 0">${p.min} · sets naduvula ${p.rest} sec rest</p>
+   <div class="week">${p.cycle.map(k=>`<div class="${W[k].rest?"r":""}">${lab[k]}</div>`).join("")}</div>
+   ${[...new Set(p.cycle)].filter(k=>!W[k].rest).map(k=>`<details style="margin-top:10px"><summary>${W[k].name}</summary><div class="tbl"><table><tbody>${W[k].ex.map(([id,s,r])=>`<tr><td>${EX[id].name}</td><td class="n">${srTxt(id,{sets:s,reps:r})}</td></tr>`).join("")}</tbody></table></div></details>`).join("")}
+  </div>`).join("")}
+  <div class="card"><h3>8kg la epdi strong aagurathu</h3><ul class="clean">
+   <li>Ovvoru vaaram-um +2 reps (app automatic ah yethum)</li><li>Slow tempo: 3 sec keela, 1 sec mela</li><li>Oru kai / oru kaal exercises</li><li>Band + dumbbell serthu</li><li>Rest time kammi pannu</li></ul></div>
+  <div class="card"><h3>Night rules</h3><ul class="clean">
+   <li>Workout ku 1–1.5 mani munnadi light ah saapdu</li><li>Thoongarathuku 1 mani munnadi workout mudi</li><li>Joint la kuthura vali vandha udane niruthu</li><li>7–8 mani thookam, idhu dhaan muscle valarra time</li></ul></div>
+  </div>`;
+}
+
+/* ================= LESSON SHEET + FOLLOW ALONG ================= */
+let anim=null,fl=null,restT=null,wake=null;
+function openLesson(id,sets,reps){
+  const e=EX[id],sh=$("#sheet"),p=phaseOf(viewDay);
+  const sec=e.t.map(x=>(x/1000).toFixed(1).replace(".0",""));
+  sh.innerHTML=`<div class="bar wrap"><button class="iconbtn" data-act="close" aria-label="Close">✕</button><h3>${e.name}</h3></div>
+  <div class="wrap stack" style="padding-block:14px 40px">
+   <div class="stage"><canvas id="stageC" aria-label="${e.name} animation"></canvas><div class="cue" id="cue"></div>
+    <div class="tempo">${e.kind==="time"?"Hold":`Tempo: ${sec[0]}s · ${sec[1]}s · ${sec[2]}s`}</div>
+    <div class="ctl"><button data-act="pause" id="pauseB">Pause</button></div></div>
+   <div class="chips"><span class="chip acc">Inniki: ${srTxt(id,{sets,reps})}</span><span class="chip">${e.muscles}</span><span class="chip">Rest ${p.rest}s</span></div>
+   <div class="card" style="background:var(--accent-soft);border-color:transparent"><h3>▶ Video la paaru</h3><p style="margin:4px 0 10px;font-size:14px">YouTube la open aagum. Paathutu inga vandhu follow along pannu.</p><div class="two"><a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name+' home workout tamil')}">Tamil video</a><a class="btn ghost" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name+' proper form')}">English video</a></div></div>
+   <div id="follow"></div>
+   <div class="card"><h3 style="margin-bottom:10px">Epdi pannanum</h3><ol class="steps">${e.steps.map(s=>`<li><span>${s}</span></li>`).join("")}</ol></div>
+   <div class="card"><h3>Indha thappu pannadha</h3><ul class="clean warn">${e.mistakes.map(s=>`<li>${s}</li>`).join("")}</ul></div>
+   <div class="card"><h3>Moochu</h3><p style="margin:6px 0 0">${e.breath}</p></div>
+   <div class="two"><div class="card"><span class="label">Kashtama iruntha</span><p style="margin:4px 0 0">${e.easy}</p></div><div class="card"><span class="label">Easy aagiducha</span><p style="margin:4px 0 0">${e.hard}</p></div></div>
+  </div>`;
+  sh.hidden=false;document.body.style.overflow="hidden";sh.scrollTop=0;
+  anim=new Anim($("#stageC"),e,$("#cue"));
+  fl={id,sets,reps,set:1,rep:0,mode:"idle",rest:p.rest,left:0};
+  renderFollow();
+}
+function renderFollow(){
+  const f=fl,e=EX[f.id],box=$("#follow");if(!box)return;
+  const dots=`<div class="setdots">${Array.from({length:f.sets},(_,i)=>`<i class="${i+1<f.set||f.mode==="fin"?"on":i+1===f.set?"cur":""}"></i>`).join("")}</div>`;
+  if(f.mode==="idle"){box.innerHTML=`<div class="follow">${dots}<button class="btn big" data-act="fstart">▶ Follow along: Set 1 start</button><p class="muted" style="font-size:13px;margin:0;text-align:center">Figure kooda serndhu pannu. Ovvoru rep-um count aagum.</p></div>`;return}
+  if(f.mode==="work"){
+    const big=e.kind==="time"?f.left:f.rep, of=e.kind==="time"?"sec":`/ ${f.reps}`;
+    box.innerHTML=`<div class="follow">${dots}<div class="label" style="text-align:center">Set ${f.set} / ${f.sets}${e.each?" · first oru side, aprom matha side":""}</div>
+    <div class="counter"><span class="rep" id="repN">${big}</span><span class="of">${of}</span></div>
+    <button class="btn big ghost" data-act="fsetdone">Set mudinjiduchu</button></div>`;return}
+  if(f.mode==="rest"){box.innerHTML=`<div class="follow">${dots}<div class="resting"><span class="label" style="color:inherit">Rest · thanni kudi</span><b id="restN">${f.left}</b>Adutha: Set ${f.set} / ${f.sets}</div><button class="btn big" data-act="fskip">Rest skip, start</button></div>`;return}
+  if(f.mode==="fin"){box.innerHTML=`<div class="follow">${dots}<div class="resting" style="background:var(--accent-soft);color:var(--ink)"><b style="font-size:40px">Super da! 🔥</b>${e.name} ${f.sets} sets mudinjiduchu.</div><button class="btn big" data-act="close">Adutha exercise ku po</button></div>`}
+}
+function startSet(){
+  const f=fl,e=EX[f.id];f.mode="work";f.rep=0;anim.restart();
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(w=>wake=w).catch(()=>{})}catch(x){}
+  if(e.kind==="time"){f.left=f.reps;anim.onRep=null;clearInterval(restT);restT=setInterval(()=>{f.left--;const n=$("#repN");if(n)n.textContent=f.left;if(f.left<=3&&f.left>0)beep(660,100);if(f.left<=0){clearInterval(restT);beep(990,300);endSet()}},1000)}
+  else anim.onRep=()=>{f.rep++;const n=$("#repN");if(n)n.textContent=f.rep;beep(f.rep>=f.reps?990:740,90);if(f.rep>=f.reps){anim.onRep=null;setTimeout(endSet,400)}};
+  renderFollow();
+}
+function endSet(){
+  const f=fl;clearInterval(restT);anim.onRep=null;
+  if(f.set>=f.sets){f.mode="fin";const r=dayRec(viewDay);r.ex[f.id]=true;save();render();renderFollow();return}
+  f.set++;f.mode="rest";f.left=f.rest;renderFollow();
+  restT=setInterval(()=>{f.left--;const n=$("#restN");if(n)n.textContent=f.left;if(f.left<=3&&f.left>0)beep(660,100);if(f.left<=0){clearInterval(restT);beep(990,300);startSet()}},1000);
+}
+function closeLesson(){if(anim)anim.stop();anim=null;clearInterval(restT);fl=null;try{wake&&wake.release()}catch(e){}wake=null;const sh=$("#sheet");sh.hidden=true;sh.innerHTML="";document.body.style.overflow=""}
+
+/* ================= EVENTS ================= */
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+  if(a==="prev"){viewDay=clampDay(viewDay-1);render()}
+  else if(a==="next"){viewDay=clampDay(viewDay+1);render()}
+  else if(a==="goto-today"){viewDay=clampDay(dayNum());render()}
+  else if(a==="lesson"){beep(1,1);openLesson(b.dataset.id,+b.dataset.sets,+b.dataset.reps)}
+  else if(a==="tick"){const r=dayRec(viewDay);r.ex[b.dataset.id]=!r.ex[b.dataset.id];save();render()}
+  else if(a==="daydone"){const r=dayRec(viewDay);r.done=!r.done;save();render()}
+  else if(a==="diet"){const r=dayRec(viewDay);r.diet=r.diet||{};r.diet[b.dataset.k]=!r.diet[b.dataset.k];save();render()}
+  else if(a==="openday"){viewDay=+b.dataset.d;tab="today";render();window.scrollTo(0,0)}
+  else if(a==="addw"){const kg=parseFloat($("#wkg").value),dt=$("#wdate").value;if(!(kg>=30&&kg<=150)||!/^\d{4}-\d{2}-\d{2}$/.test(dt)){$("#wkg").focus();return}
+    state.weights=state.weights.filter(w=>w.date!==dt);state.weights.push({date:dt,kg:Math.round(kg*10)/10});save();render()}
+  else if(a==="delw"){state.weights=state.weights.filter(w=>w.date!==b.dataset.date);save();render()}
+  else if(a==="setstart"){const v=$("#sdate").value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){state.start=v;viewDay=clampDay(dayNum());save();render()}}
+  else if(a==="close")closeLesson();
+  else if(a==="pause"&&anim){anim.setPaused(!anim.paused);b.textContent=anim.paused?"Play":"Pause"}
+  else if(a==="fstart")startSet();
+  else if(a==="fsetdone")endSet();
+  else if(a==="fskip"){clearInterval(restT);startSet()}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden)closeLesson()});
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(anim)anim.resize();document.querySelectorAll("#main canvas[data-ex]").forEach(c=>drawStatic(c,c.dataset.ex))},150)});
+if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>render());
+render();
+</script>
+
+</body>
+</html>
