@@ -88,7 +88,8 @@ ul.clean li{margin:3px 0}
 .meal .what{min-width:0}
 .meal .kc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.totals div{background:var(--surface2);border-radius:12px;padding:10px;text-align:center}
+.totals div{background:var(--surface2);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.pbar{display:block;height:6px;border-radius:3px;background:var(--surface);overflow:hidden;margin-top:6px}.pbar i{display:block;height:100%}
 .totals b{display:block;font-family:var(--f-display);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 table{border-collapse:collapse;width:100%;font-size:14px}
 td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -349,10 +350,10 @@ function planFor(d){
 
 /* ================= DIET ================= */
 const MEALS=[
- {k:"m1",time:"Kaalai",what:"4 idli or 3 dosa + 3 muttai (or paneer 50g) + 1 glass paal",kc:650,p:30},
- {k:"m2",time:"11 mani",what:"1 vazhaipazham + 1 kai pidi verkadalai / pottukadalai",kc:250,p:8},
- {k:"m3",time:"Madhiyam",what:"2 cup saadham + paruppu/sambar + chicken 100–150g (or soya 50g / channa) + thayir",kc:750,p:35},
- {k:"m4",time:"Pre-workout",what:"Workout ku 1–1.5 mani munnadi: 2 muttai / sundal + 1 vazhaipazham",kc:250,p:13},
+ {k:"m1",time:"Kaalai",what:"4 idli or 3 dosa + 3 muttai (or paneer 50g) + 1 glass paal",kc:600,p:28},
+ {k:"m2",time:"11 mani",what:"1 vazhaipazham + 1 kai pidi verkadalai / pottukadalai",kc:200,p:6},
+ {k:"m3",time:"Madhiyam",what:"2 cup saadham + paruppu/sambar + chicken 100–150g (or soya 50g / channa) + thayir",kc:700,p:33},
+ {k:"m4",time:"Pre-workout",what:"Workout ku 1–1.5 mani munnadi: 2 muttai / sundal + 1 vazhaipazham",kc:200,p:12},
  {k:"cr",time:"20 min munnadi",what:"Creatine 3–5g + thanni (rest day la kooda daily)",kc:0,p:0},
  {k:"m5",time:"Workout aprom",what:"Shake: paal 300ml + 2 vazhaipazham + 30g verkadalai + 40g oats + mass gainer 1 scoop",kc:1100,p:40},
  {k:"wt",time:"Full day",what:"Thanni 3.5–4 litre",kc:0,p:0}
@@ -486,7 +487,7 @@ function renderToday(){
   <div><div class="chips"><span class="chip p1">Phase ${pl.p.n}: ${pl.p.name}</span><span class="chip">Week ${pl.wk}</span>${d!==real&&real>=1&&real<=90?`<button class="chip acc" style="border:0" data-act="goto-today">Inniki ku po →</button>`:""}</div>
   <div class="phasebar">${PHASES.map(p=>`<div><i style="width:${pct(p)}%"></i></div>`).join("")}</div></div>`;
   if(pl.w.rest){
-    h+=`<div class="card restday"><div class="label">Inniki</div><div class="big">${pl.w.name}</div><p class="muted" style="max-width:40ch;margin:8px auto 0">${pl.w.txt}</p><p style="margin:10px 0 0">Creatine + shake + saapadu ellam normal ah continue pannu.</p></div>`;
+    h+=`<div class="card restday"><div class="label">Inniki</div><div class="big">${pl.w.name}</div><p class="muted" style="max-width:40ch;margin:8px auto 0">${pl.w.txt}</p><p style="margin:10px 0 0">Creatine + shake + saapadu ellam normal ah continue pannu. Rest day la kooda calories, protein target maaraadhu.</p></div>`;
   }else{
     const doneN=pl.ex.filter(x=>rec.ex&&rec.ex[x.id]).length;
     h+=`<div><h2>${pl.w.name}</h2><div class="muted" style="font-size:14px">${pl.p.min} · rest ${pl.p.rest} sec sets naduvula · ${doneN}/${pl.ex.length} mudinjiduchu</div></div>
@@ -503,13 +504,25 @@ function renderToday(){
   return h;
 }
 
+function targets(){const ws=[...state.weights].sort((a,b)=>a.date<b.date?-1:1);const kg=ws.length?ws[ws.length-1].kg:49;
+  const kcal=Math.round(kg*57/50)*50,p=Math.round(kg*1.8/5)*5,f=Math.round(kcal*.25/9),c=Math.round((kcal-p*4-f*9)/4);return{kg,kcal,p,f,c}}
 function renderDiet(){
   const d=viewDay,rec=state.days[d]||{diet:{}},dt=rec.diet||{};
   const kc=MEALS.reduce((a,m)=>a+m.kc,0),pr=MEALS.reduce((a,m)=>a+m.p,0);
   const got=MEALS.filter(m=>dt[m.k]),gk=got.reduce((a,m)=>a+m.kc,0),gp=got.reduce((a,m)=>a+m.p,0);
+  const T=targets(),bar=(v,t)=>`<span class="pbar"><i style="width:${Math.min(100,v/t*100)}%;background:${v>=t?"var(--good)":"var(--accent)"}"></i></span>`;
   return `<div class="stack">
-  <div><h2>Day ${d} Saapadu</h2><div class="muted" style="font-size:14px">Saapta udane tick pannu. Target: ~2600 kcal, 90g+ protein.</div></div>
-  <div class="totals"><div><span class="label">Calories</span><b>${gk}</b><span class="muted" style="font-size:12px">/ ${kc}</span></div><div><span class="label">Protein</span><b>${gp}g</b><span class="muted" style="font-size:12px">/ ${pr}g</span></div><div><span class="label">Thanni</span><b>${dt.wt?"✓":"—"}</b><span class="muted" style="font-size:12px">3.5–4 L</span></div></div>
+  <div><h2>Day ${d} Saapadu</h2><div class="muted" style="font-size:14px">Saapta udane tick pannu.</div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3>Un Daily Target</h3><span class="muted" style="font-size:12px">Weight ${T.kg} kg vechu kanakku</span></div>
+   <div class="tbl" style="margin-top:8px"><table><tbody>
+    <tr><td><b>Calories</b></td><td class="n"><b>${T.kcal} kcal</b></td><td class="muted" style="font-size:13px">Weight yera, maintenance vida ~400 athigam</td></tr>
+    <tr><td><b>Protein</b></td><td class="n"><b>${T.p} g</b></td><td class="muted" style="font-size:13px">Minimum. 1.8 g × ${T.kg} kg. Muscle valara idhu mukkiyam</td></tr>
+    <tr><td>Carbs</td><td class="n">${T.c} g</td><td class="muted" style="font-size:13px">Saadham, idli, oats, vazhaipazham. Workout-ku energy</td></tr>
+    <tr><td>Fat</td><td class="n">${T.f} g</td><td class="muted" style="font-size:13px">Verkadalai, muttai, paal</td></tr>
+    <tr><td>Thanni</td><td class="n">3.5–4 L</td><td class="muted" style="font-size:13px">Creatine edukuradhala konjam athigama</td></tr>
+   </tbody></table></div>
+   <p class="muted" style="font-size:12px;margin:8px 0 0">Progress tab la puthu weight pottaa, target thaane maarum.</p></div>
+  <div class="totals"><div><span class="label">Calories</span><b>${gk}</b><span class="muted" style="font-size:12px">/ ${T.kcal}</span>${bar(gk,T.kcal)}</div><div><span class="label">Protein</span><b>${gp}g</b><span class="muted" style="font-size:12px">/ ${T.p}g</span>${bar(gp,T.p)}</div><div><span class="label">Thanni</span><b>${dt.wt?"✓":"—"}</b><span class="muted" style="font-size:12px">3.5–4 L</span></div></div>
   <div class="card" style="padding-block:6px">${MEALS.map(m=>`<div class="meal"><div class="time">${m.time}</div><div class="what">${m.what}<div class="kc">${m.kc?`~${m.kc} kcal · ${m.p}g protein`:""}</div></div><button class="tick ${dt[m.k]?"on":""}" data-act="diet" data-k="${m.k}" aria-label="Mark ${m.time} done">✓</button></div>`).join("")}</div>
   <div class="card"><h3>Un Night Shake</h3><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Item</th><th>Alavu</th><th style="text-align:right">kcal</th><th style="text-align:right">Protein</th></tr></thead><tbody>
   ${SHAKE.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}g</td></tr>`).join("")}

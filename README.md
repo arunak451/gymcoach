@@ -7,7 +7,7 @@ A 90-day home workout coach (Tanglish) for training at night with an 8 kg dumbbe
 - **Exercise lessons**: an animated figure, step-by-step form cues, common mistakes, breathing, and easier/harder versions
 - **YouTube links** for every exercise (Tamil and English)
 - **Follow along**: a rep counter with beeps, rest timer, and plank countdown
-- **Saapadu**: a daily meal checklist (~2600 kcal, 90 g+ protein), the night shake, and creatine
+- **Saapadu**: a daily meal checklist (daily calories, protein, carbs and fat targets that update with your weight), the night shake, and creatine
 - **Progress**: a weight log with a chart and a 90-day completion grid
 
 ## Plan
